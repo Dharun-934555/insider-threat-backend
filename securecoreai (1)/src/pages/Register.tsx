@@ -11,12 +11,12 @@ export const Register: React.FC = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('Employee');
-  const [department, setDepartment] = useState('Engineering');
+  const [role, setRole] = useState<UserRole>('Security Administrator');
+  const [department, setDepartment] = useState('Security Operations');
   const [errorMsg, setErrorMsg] = useState('');
 
-  const roles: UserRole[] = ['Employee', 'Contractor', 'Vendor', 'Admin', 'Auditor', 'Super Admin'];
-  const departments = ['Engineering', 'Operations', 'Executive', 'Finance', 'HR', 'Security'];
+  const roles: UserRole[] = ['Bank Owner', 'Main Branch Authority', 'Security Administrator', 'Internal Auditor'];
+  const departments = ['Security Operations', 'Compliance & Audit', 'Risk Management', 'Executive'];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

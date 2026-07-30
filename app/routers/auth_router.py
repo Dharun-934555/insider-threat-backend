@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.audit import write_audit_log
+from app.core.rbac import get_current_user, require_roles
 from app.detection.behavior_analytics import evaluate_login, apply_detection_result
 from app.detection.kill_chain import check_kill_chain
 from app.models import User, RoleName
@@ -18,13 +19,22 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.username == payload.username).first():
         raise HTTPException(status_code=400, detail="Username already taken")
 
+    # Restrict registration to authorized portal roles only
+    if payload.role not in (RoleName.OWNER, RoleName.MAIN_BRANCH_AUTHORITY, RoleName.SECURITY_ADMIN, RoleName.AUDITOR):
+        raise HTTPException(
+            status_code=400,
+            detail="Forbidden. Only Security Monitoring Portal operator roles are allowed."
+        )
+
     user = User(
         username=payload.username,
         email=payload.email,
         hashed_password=hash_password(payload.password),
         role=payload.role,
-        is_privileged=payload.role in (RoleName.ADMIN, RoleName.SUPER_ADMIN),
+        is_privileged=True,
         department=payload.department,
+        status="offline",
+        token_version=0
     )
     db.add(user)
     db.commit()
@@ -45,6 +55,13 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
+    # Only portal operators can log in
+    if user.role not in (RoleName.OWNER, RoleName.MAIN_BRANCH_AUTHORITY, RoleName.SECURITY_ADMIN, RoleName.AUDITOR):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Only Security Monitoring Portal personnel are authorized to log in."
+        )
+
     # --- AI-driven behavioural scoring happens on every privileged login ---
     result = evaluate_login(db, user, ip_address=client_ip)
     apply_detection_result(db, user, result)
@@ -56,6 +73,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     )
 
     user.last_known_ip = client_ip
+    user.status = "online"
     db.add(user)
     db.commit()
 
@@ -73,7 +91,11 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     )
     token = create_access_token(
         subject=user.id,
-        extra_claims={"role": user.role.value, "risk_level": result.risk_level.value},
+        extra_claims={
+            "role": user.role.value,
+            "risk_level": result.risk_level.value,
+            "version": user.token_version
+        },
         expires_minutes=token_minutes,
     )
 
@@ -82,3 +104,15 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         risk_level=result.risk_level,
         step_up_required=step_up_required,
     )
+
+
+@router.post("/logout")
+def logout(
+    db: Session = Depends(get_db),
+    # Require login first
+    current_user: User = Depends(get_current_user)
+):
+    current_user.status = "offline"
+    db.add(current_user)
+    db.commit()
+    return {"status": "success"}

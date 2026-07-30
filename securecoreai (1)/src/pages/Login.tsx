@@ -44,8 +44,11 @@ export const Login: React.FC = () => {
             Secure<span className="text-[#00D4FF]">Core</span>AI
           </h1>
           <p className="text-xs text-gray-400 mt-2 font-mono uppercase tracking-widest leading-relaxed">
-            Privileged Access & Insider Threat Shield
+            Security Monitoring Portal
           </p>
+          <div className="mt-3 text-[10px] bg-red-950/40 border border-red-900/50 text-red-400 p-2.5 rounded-lg font-mono leading-normal max-w-sm mx-auto">
+            RESTRICTED ACCESS: Only Bank Owner, Main Branch Authority, Security Admin & Internal Auditor Authorized.
+          </div>
         </div>
 
         <div className="bg-[#111827] border border-gray-800/80 rounded-2xl shadow-2xl p-8 relative">

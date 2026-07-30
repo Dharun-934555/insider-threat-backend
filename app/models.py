@@ -15,12 +15,12 @@ def gen_uuid() -> str:
 
 
 class RoleName(str, enum.Enum):
+    OWNER = "owner"
+    MAIN_BRANCH_AUTHORITY = "main_branch_authority"
+    SECURITY_ADMIN = "security_admin"
+    AUDITOR = "auditor"
     EMPLOYEE = "employee"
-    CONTRACTOR = "contractor"
-    VENDOR = "vendor"
-    ADMIN = "admin"                 # standard privileged admin
-    SUPER_ADMIN = "super_admin"     # highest tier, most sensitive systems
-    AUDITOR = "auditor"             # read-only oversight role
+    MANAGER = "manager"
 
 
 class RiskLevel(str, enum.Enum):
@@ -38,9 +38,12 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     role = Column(Enum(RoleName), nullable=False, default=RoleName.EMPLOYEE)
-    is_privileged = Column(Boolean, default=False)   # true for admin/super_admin
+    is_privileged = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
     department = Column(String, nullable=True)
+    branch = Column(String, nullable=True)
+    status = Column(String, default="offline") # "online" or "offline"
+    token_version = Column(Integer, default=0, nullable=False)
 
     # rolling behavioural baseline, updated by the detection engine
     avg_actions_per_hour = Column(Float, default=0.0)
@@ -66,7 +69,7 @@ class PrivilegedResource(Base):
     id = Column(String, primary_key=True, default=gen_uuid)
     name = Column(String, unique=True, nullable=False)          # e.g. "Core-Banking-DB-Prod"
     sensitivity = Column(Enum(RiskLevel), default=RiskLevel.HIGH)
-    required_role = Column(Enum(RoleName), default=RoleName.ADMIN)
+    required_role = Column(Enum(RoleName), default=RoleName.SECURITY_ADMIN)
     requires_step_up_auth = Column(Boolean, default=True)
 
 
@@ -106,3 +109,19 @@ class Alert(Base):
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
     user = relationship("User", back_populates="alerts")
+
+
+class Investigation(Base):
+    """Investigation track for security alerts and critical incidents."""
+    __tablename__ = "investigations"
+
+    id = Column(String, primary_key=True, default=gen_uuid)
+    incident_id = Column(String, nullable=True)  # Alert ID
+    risk_level = Column(Enum(RiskLevel), nullable=False)
+    assigned_officer = Column(String, nullable=True)  # Security operator username
+    status = Column(String, nullable=False, default="Open")  # "Open", "Under Investigation", "Resolved", "Dismissed"
+    evidence = Column(Text, nullable=True)
+    timeline = Column(Text, nullable=True)  # JSON-encoded array of event messages
+    comments = Column(Text, nullable=True)  # JSON-encoded array of comment objects
+    resolution = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)

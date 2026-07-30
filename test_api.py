@@ -2,7 +2,7 @@ import requests
 import json
 import time
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = "http://127.0.0.1:8001"
 
 def run_tests():
     print("=== Testing New Features ===")
@@ -13,7 +13,7 @@ def run_tests():
         "username": "super_admin_user",
         "email": "super_admin@example.com",
         "password": "SecurePassword123!",
-        "role": "super_admin",
+        "role": "owner",
         "department": "Security"
     }
     r = requests.post(f"{BASE_URL}/auth/register", json=admin_payload)
@@ -90,7 +90,7 @@ def run_tests():
         "username": "clean_admin",
         "email": "clean@example.com",
         "password": "SecurePassword123!",
-        "role": "admin",
+        "role": "security_admin",
         "department": "Security"
     }
     r = requests.post(f"{BASE_URL}/auth/register", json=clean_admin_payload)
@@ -142,7 +142,7 @@ def run_tests():
         "username": "clean_super",
         "email": "clean_super@example.com",
         "password": "SecurePassword123!",
-        "role": "super_admin",
+        "role": "owner",
         "department": "Security"
     })
     r = requests.post(f"{BASE_URL}/auth/login", json={

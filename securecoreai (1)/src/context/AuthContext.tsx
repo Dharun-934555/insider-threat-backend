@@ -20,15 +20,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const normalizeUser = (backendUser: any): User => {
+    const roleMapping: Record<string, UserRole> = {
+      owner: "Bank Owner",
+      main_branch_authority: "Main Branch Authority",
+      security_admin: "Security Administrator",
+      auditor: "Internal Auditor",
+      employee: "Employee",
+      manager: "Manager",
+      super_admin: "Bank Owner",
+      admin: "Security Administrator"
+    };
     return {
       ...backendUser,
-      role:
-        backendUser.role === "super_admin"
-          ? "Super Admin"
-          : backendUser.role
-            ?.split("_")
-            .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(" "),
+      role: roleMapping[backendUser.role] || "Employee",
       risk_score: backendUser.current_risk_score ?? 0,
       risk_level:
         backendUser.current_risk_level
@@ -108,12 +112,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const roleMap: Record<UserRole, string> = {
+        "Bank Owner": "owner",
+        "Main Branch Authority": "main_branch_authority",
+        "Security Administrator": "security_admin",
+        "Internal Auditor": "auditor",
         Employee: "employee",
-        Contractor: "contractor",
-        Vendor: "vendor",
-        Admin: "admin",
-        Auditor: "auditor",
-        "Super Admin": "super_admin",
+        Manager: "manager",
       };
 
       await api.post('/auth/register', {

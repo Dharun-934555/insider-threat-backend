@@ -11,7 +11,12 @@ from app.detection.bulk_access import get_last_accessor
 
 router = APIRouter(prefix="/audit", tags=["audit-and-alerts"])
 
-OVERSIGHT_ROLES = (RoleName.ADMIN, RoleName.SUPER_ADMIN, RoleName.AUDITOR)
+OVERSIGHT_ROLES = (
+    RoleName.OWNER,
+    RoleName.MAIN_BRANCH_AUTHORITY,
+    RoleName.SECURITY_ADMIN,
+    RoleName.AUDITOR,
+)
 
 
 @router.get("/logs", response_model=list[AuditLogOut])
@@ -45,7 +50,12 @@ def list_alerts(
 def resolve_alert(
     alert_id: str,
     db: Session = Depends(get_db),
-    _user=Depends(require_roles(RoleName.ADMIN, RoleName.SUPER_ADMIN)),
+    _user=Depends(
+    require_roles(
+        RoleName.OWNER,
+        RoleName.MAIN_BRANCH_AUTHORITY,
+    )
+),
 ):
     alert = db.query(Alert).filter(Alert.id == alert_id).first()
     if not alert:
@@ -59,7 +69,13 @@ def resolve_alert(
 @router.get("/integrity-check")
 def integrity_check(
     db: Session = Depends(get_db),
-    _user=Depends(require_roles(RoleName.AUDITOR, RoleName.SUPER_ADMIN)),
+    _user=Depends(
+        require_roles(
+            RoleName.AUDITOR,
+            RoleName.OWNER,
+            RoleName.SECURITY_ADMIN,
+        )
+    ),
 ):
     """Verifies the hash chain of the audit log to detect any tampering."""
     intact = verify_chain_integrity(db)
@@ -69,7 +85,7 @@ def integrity_check(
 @router.get("/locked-accounts", response_model=list[UserOut])
 def list_locked_accounts(
     db: Session = Depends(get_db),
-    _user=Depends(require_roles(RoleName.SUPER_ADMIN, RoleName.AUDITOR)),
+    _user=Depends(require_roles(RoleName.OWNER, RoleName.AUDITOR)),
 ):
     return db.query(User).filter(User.is_locked == True).all()
 
@@ -78,7 +94,11 @@ def list_locked_accounts(
 def unlock_account(
     user_id: str,
     db: Session = Depends(get_db),
-    _user=Depends(require_roles(RoleName.SUPER_ADMIN)),
+    _user=Depends(
+    require_roles(
+        RoleName.OWNER,
+    )
+),
 ):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:

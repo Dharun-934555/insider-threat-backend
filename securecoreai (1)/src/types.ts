@@ -1,9 +1,11 @@
-export type UserRole = 'Employee' | 'Contractor' | 'Vendor' | 'Admin' | 'Auditor' | 'Super Admin';
+export type UserRole = 'Bank Owner' | 'Main Branch Authority' | 'Security Administrator' | 'Internal Auditor' | 'Employee' | 'Manager';
 
 export interface User {
+  id?: string;
   username: string;
   email: string;
   department: string;
+  branch?: string;
   role: UserRole;
   risk_score: number;
   risk_level: 'Low' | 'Medium' | 'High' | 'Critical';
@@ -68,4 +70,21 @@ export interface IntegrityCheckResponse {
   total_blocks: number;
   last_checked_at: string;
   hash_mismatch_count: number;
+}
+
+export interface Investigation {
+  id: string;
+  incident_id: string;
+  username: string;
+  rule_triggered: string;
+  description: string;
+  risk_score: number;
+  risk_level: 'Low' | 'Medium' | 'High' | 'Critical';
+  assigned_officer: string | null;
+  status: 'Open' | 'Under Investigation' | 'Resolved' | 'Dismissed';
+  evidence: string;
+  timeline: { timestamp: string; message: string }[];
+  comments: { author: string; role: string; timestamp: string; text: string }[];
+  resolution: string;
+  created_at: string;
 }
